@@ -139,7 +139,7 @@ netgis.WMCLegacy.prototype.onContextResponse = function( data )
 	var layerList = data.layerList ? data.layerList : [];
 	var nodesByPosition = {};
 	var groupRoot = null;
-	
+
 	for ( var l = layerList.length - 1; l >= 0; l-- )
 	{
 		var layer = layerList[ l ];
@@ -192,29 +192,6 @@ netgis.WMCLegacy.prototype.onContextResponse = function( data )
 	}
 	
 	// End Code CS
-
-	/*
-	if ( data.layerList )
-	{
-		for ( var l = 0; l < data.layerList.length; l++ )
-		{
-			var layer = data.layerList[ l ];
-
-			ids.push( layer.layerId );
-
-			// Layer Entity
-			this.output.entities.push
-			(
-				{
-					layer: { id: Number.parseInt( layer.layerId ) },
-					position: layer.layerPos,
-					active: layer.active,
-					opacity: layer.opacity ? ( Number.parseFloat( layer.opacity ) * 0.01 ) : 1.0
-				}
-			);
-		}
-	}
-	*/
 	
 	this.requestLayers( ids );
 	
@@ -249,19 +226,10 @@ netgis.WMCLegacy.prototype.requestLayers = function( ids )
 	}
 	
 	// End Code CS
-	
-	/*
-	var url = cfg[ "layers_url" ];
-	url = netgis.util.replace( url, "{ids}", ids.join( "," ) );
-	
-	netgis.util.request( url, this.onLayersResponse.bind( this ) );
-	*/
 };
 
 netgis.WMCLegacy.prototype.onLayersResponse = function( data )
 {
-	//data = JSON.parse( data );
-	
 	var singleLayerRequest = false; // TODO: true if params "layerid"
 	
 	// Begin Code CS
@@ -312,118 +280,16 @@ netgis.WMCLegacy.prototype.onLayersResponse = function( data )
 		var entity = this.output.entities[ i ];
 		
 		if ( ! entity.layer ) continue;
-		//if ( ! entity.active ) continue;
 		
 		entity.order = this.output.entities.length - 1;
 	}
-	
-	// End Code CS
-	
-	// Begin Legacy Code
-	/*
-	var services = data.wms.srv;
-			
-	// Services
-	for ( var s = 0; s < services.length; s++ )
-	{
-		var service = services[ s ];
-
-		// Bounds If Not From WMC
-		if ( singleLayerRequest )
-		{
-			var bbox = service.bbox;
-
-			if ( bbox )
-			{
-				bbox = bbox.split( "," );
-				for ( var b = 0; b < bbox.length; b++ ) bbox[ b ] = Number.parseFloat( bbox[ b ] );
-				
-				this.output.extent = [ bbox[ 0 ], bbox[ 1 ], bbox[ 2 ], bbox[ 3 ] ];
-			}
-		}
-
-		// Service Group Layer
-		var serviceEntity = this.createService( service );
-
-		// Service Layers
-		for ( var i = 0; i < service.layer.length; i++ )
-		{
-			var layer = service.layer[ i ];
-			
-			var layerEntity = this.createLayer( layer, serviceEntity );
-
-			// TODO: recursive layer adding
-
-			// Child Layers
-			if ( layer.layer )
-			{
-				for ( var j = 0; j < layer.layer.length; j++ )
-				{
-					var child = layer.layer[ j ];
-					
-					var childEntity = this.createLayer( child, layerEntity );
-
-					if ( child.layer )
-					{
-						for ( var k = 0; k < child.layer.length; k++ )
-						{
-							var child2 = child.layer[ k ];
-							
-							var child2Entity = this.createLayer( child2, childEntity, true );
-
-							if ( child2.layer )
-							{
-								for ( var m = 0; m < child2.layer.length; m++ )
-								{
-									var child3 = child2.layer[ m ];
-									
-									var child3Entity = this.createLayer( child3, child2Entity, true );
-								}
-							}
-						}
-					}
-				}
-			}
-
-		}
-
-	}
-   
-	for ( var i = 0; i < this.output.entities.length; i++ )
-	{
-		var entity = this.output.entities[ i ];
-		
-		if ( ! entity.layer ) continue;
-		//if ( ! entity.active ) continue;
-		
-		entity.order = this.output.entities.length - 1;
-	}
-	*/
-	
-	/*
-	// Single Layer Request
-	if ( singleLayerRequest )
-	{
-		var results = netgis.entities.find( netgis.component.Layer, "id", singleLayerRequest );
-
-		if ( results.length > 0 )
-		{
-			var layer = results[ 0 ];
-
-			layer.toggle( netgis.component.Active );
-
-			netgis.events.call( netgis.events.LAYER_TOGGLE, { id: layer.id } );
-			netgis.events.call( netgis.events.LAYER_ZOOM, { id: layer.id } );
-		}
-	}
-	*/
    
 	if ( singleLayerRequest )
 	{
 		// TODO: single layer requests
 	}
 	
-	// End Legacy Code
+	// End Code CS
 	
 	// Done Loading
 	if ( this.callback )
@@ -506,7 +372,7 @@ netgis.WMCLegacy.prototype.createLayer = function( layerData, parentEntity, prep
 {			
 	// Check if layer entity with this id already exists
 	var id = Number.parseInt( layerData.id ); // NOTE: assuming layer id as integer
-	var entity = this.find( "layer", "id", id )[ 0 ];
+	var entity = this.entitiesById[ id ];
 
 	if ( ! entity )
 	{
@@ -514,6 +380,8 @@ netgis.WMCLegacy.prototype.createLayer = function( layerData, parentEntity, prep
 		{
 			layer: { id: id }
 		};
+
+		this.entitiesById[ id ] = entity;
 		
 		if ( prepend )
 			this.output.entities.unshift( entity );
@@ -530,7 +398,7 @@ netgis.WMCLegacy.prototype.createLayer = function( layerData, parentEntity, prep
 	
 	entity.title = layerData.title;
 	entity.name = layerData.name;
-	entity.parent = parentEntity;
+	entity.serviceParent = parentEntity;
 	
 	if ( layerData.getLegendGraphicUrl && layerData.getLegendGraphicUrlFormat )
 		entity.legend = { url: layerData.getLegendGraphicUrl, format: layerData.getLegendGraphicUrlFormat };
@@ -552,6 +420,18 @@ netgis.WMCLegacy.prototype.createLayer = function( layerData, parentEntity, prep
 	}
 
 	return entity;
+};
+
+netgis.WMCLegacy.prototype.createServiceLayers = function( layers, parentEntity )
+{
+	for ( var i = 0; i < layers.length; i++ )
+	{
+		var layer = layers[ i ];
+		var entity = this.createLayer( layer, parentEntity, i > 0 );
+
+		if ( layer.layer && layer.layer.length > 0 )
+			this.createServiceLayers( layer.layer, entity );
+	}
 };
 
 netgis.WMCLegacy.prototype.createService = function( serviceData, prepend )

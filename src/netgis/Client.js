@@ -692,7 +692,7 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 	// Begin Code CS
 	
 	var childrenByParent = {};
-	
+
 	for ( var i = 0; i < entities.length; i++ )
 	{
 		var child = entities[ i ];
@@ -714,23 +714,7 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 		
 		var layer = entity;
 		
-		// Group or Child Item
-		//var hasChildren = false;
-		
-		var hasChildren = ( childrenByParent[ layer.layer.id ] === true ); // CS
-
-		for ( var j = 0; j < entities.length; j++ )
-		{
-			var child = entities[ j ];
-
-			var parent = child.parent ? child.parent : null;
-
-			if ( parent && layer === parent )
-			{
-				hasChildren = true;
-				break;
-			}
-		}
+		var hasChildren = childrenByParent[ layer.layer.id ] === true; // CS
 
 		if ( hasChildren )
 		{
@@ -768,7 +752,16 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 		
 		if ( parent && ! parent.service )
 		{
-			this.modules.layertree.tree.setFolderParent( items[ layer.layer.id ], items[ parent.layer.id ] );
+			var item = items[ layer.layer.id ];
+			var parentItem = items[ parent.layer.id ];
+
+			if ( ! item || ! parentItem )
+			{
+				console.warn( "could not attach WMC layer tree item", layer.layer.id, parent.layer.id );
+				continue;
+			}
+
+			this.modules.layertree.tree.setFolderParent( item, parentItem );
 		}
 	}
 	
@@ -812,16 +805,7 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 		
 		var layer = entity;
 		
-		var children = [];
-		
-		for ( var j = 0; j < entities.length; j++ )
-		{
-			if ( entities[ j ].parent === layer ) children.push( entities[ j ] );
-		}
-		
-		//var hasChildren = children.length > 0;
-		
-		var hasChildren = ( childrenByParent[ layer.layer.id ] === true ); // CS
+		var hasChildren = childrenByParent[ layer.layer.id ] === true; // CS
 
 		// No group layers
 		if ( hasChildren === false )
@@ -833,9 +817,9 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 
 			do
 			{
-				parent = child.parent ? child.parent : null;
+				parent = child.serviceParent ? child.serviceParent : null;
 
-				if ( parent.service ) url = parent.url;
+				if ( parent && parent.service ) url = parent.url;
 
 				child = parent;
 			}
@@ -843,15 +827,15 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 
 			// Create WMS layer
 			var name = layer.name;
-			var index = entities.length - i; //TODO: real layer order?
+			var index = entities.length - i;
 			var opacity = layer.opacity ? layer.opacity : 0.8; // TODO: config default opacity ?
-
-			//TODO: layer list deprecated because of map layer component?
-			//var mapLayer = layerList[ layer.id ] = createLayerWms( url, name, index, opacity );
-
-			//TODO: create only layers without children (non-groups)
-			//layer.set( new netgis.component.MapLayer( mapLayer ) );
 			
+			if ( ! url )
+			{
+				console.warn( "could not create WMS layer without service URL", layer.layer.id );
+				continue;
+			}
+
 			var configLayer =
 			{
 				"id": layer.layer.id.toString(),
@@ -883,8 +867,8 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 		activeLeaves.push( entity );
 	}
 
-	var activeLeafThreshold = cfg ? Number.parseInt( cfg[ "active_leaf_threshold" ], 10 ) : Number.NaN;
-	var maxActiveLeaves = cfg ? Number.parseInt( cfg[ "max_active_leaves" ], 10 ) : Number.NaN;
+	var activeLeafThreshold = cfg ? Number.parseInt( cfg[ "active_leaf_threshold" ], 10 ) : NaN;
+	var maxActiveLeaves = cfg ? Number.parseInt( cfg[ "max_active_leaves" ], 10 ) : NaN;
 
 	if ( ! Number.isFinite( activeLeafThreshold ) || activeLeafThreshold < 1 ) activeLeafThreshold = 50;
 	if ( ! Number.isFinite( maxActiveLeaves ) || maxActiveLeaves < 1 ) maxActiveLeaves = 50;
@@ -893,19 +877,19 @@ netgis.Client.prototype.onContextResponseWMCLegacy = function( context )
 	if ( activeLeaves.length > activeLeafThreshold )
 	{
 		// Potentially add toast with information here
-		
 		for ( var i = maxActiveLeaves; i < activeLeaves.length; i++ )
 			activeLeaves[ i ].active = false;
 	}
 	
 	// End Code CS
-	
+
 	// Active Layers
 	for ( var i = 0; i < entities.length; i++ )
 	{
 		var entity = entities[ i ];
 		
 		if ( ! entity.layer ) continue;
+		if ( childrenByParent[ entity.layer.id ] === true ) continue; // CS
 		if ( ! entity.active ) continue;
 		
 		var layer = entity;
