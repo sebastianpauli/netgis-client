@@ -1841,6 +1841,9 @@ netgis.Import.prototype.createGeoportalLayers = function( folder, caps, layers, 
 		var id = fid + "_" + layer.name;
 		layer.id = id;
 		
+		// Set Available Legend URL
+		var legend = layer[ "legend" ];
+		
 		if ( layer.children.length === 0 )
 		{
 			var details = null;
@@ -1863,13 +1866,11 @@ netgis.Import.prototype.createGeoportalLayers = function( folder, caps, layers, 
 					type: netgis.LayerTypes.WMS,
 					url: url,
 					name: name,
+					legend: legend,
 					order: order,
 					transparency: 0.0
 				};
 				
-				// Set Available Legend URL
-				if ( layer[ "legend" ] ) config[ "legend" ] = layer[ "legend" ];
-
 				this.config[ "layers" ].push( config );
 				
 				// TODO: how to properly reference layertree here ? refactor default details creation ?
@@ -1886,6 +1887,7 @@ netgis.Import.prototype.createGeoportalLayers = function( folder, caps, layers, 
 			input.setAttribute( "data-info-url", info );
 			input.setAttribute( "data-map-format", mapFormat );
 			input.setAttribute( "data-info-format", infoFormat );
+			input.setAttribute( "data-legend-url", legend );
 			input.setAttribute( "data-name", layer.name );
 			input.setAttribute( "data-title", layer.title );
 			input.setAttribute( "data-queryable", layer.queryable );
@@ -2083,10 +2085,11 @@ netgis.Import.prototype.onGeoportalSubmitDynamic = function( e )
 			var title = checkbox.getAttribute( "data-title" );
 			var url = checkbox.getAttribute( "data-map-url" );
 			var name = checkbox.getAttribute( "data-name" );
+			var legend = checkbox.getAttribute( "data-legend-url" );
 			
 			var params =
 			{
-				layer: { folder: parent, id: id, url: url, name: name, title: title, order: orderBase - i }
+				layer: { folder: parent, id: id, url: url, name: name, legend: legend, title: title, order: orderBase - i }
 			};
 			
 			netgis.util.invoke( this.sections.geoportal, netgis.Events.IMPORT_GEOPORTAL_SUBMIT, params );
