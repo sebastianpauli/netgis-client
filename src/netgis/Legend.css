@@ -26,5 +26,9 @@
 .netgis-legend details > div img
 {
 	max-width: 100%;
+}
+
+.netgis-legend.netgis-legend-crisp > div img
+{
 	image-rendering: crisp-edges;
 }

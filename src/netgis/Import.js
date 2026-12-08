@@ -1866,6 +1866,9 @@ netgis.Import.prototype.createGeoportalLayers = function( folder, caps, layers, 
 					order: order,
 					transparency: 0.0
 				};
+				
+				// Set Available Legend URL
+				if ( layer[ "legend" ] ) config[ "legend" ] = layer[ "legend" ];
 
 				this.config[ "layers" ].push( config );
 				
